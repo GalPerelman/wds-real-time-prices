@@ -48,7 +48,7 @@ experiment:
       params:
         uncertainty_set: "ellipsoid"
       sweep:
-        omega: [2.5]
+        omega: [2.0]
         n_binary_steps: [4, 8, 12, 16, 20, 24]
 
     - group: "RO-BOU"
