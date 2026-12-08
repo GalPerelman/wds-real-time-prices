@@ -240,7 +240,7 @@ def por(uset_estimator, forecast, methods, net_path, t=24, n=500, milp=False, pl
                                    'delta': sp_ref.delta, 'sigma_rhs': sp_ref.sigma_rhs, 't': t}
 
     if plot and len(df) > 0:
-        psa.plot_por_results(df, sp_theoretical_data=sp_theoretical_data,
+        psa.plot_por_results(df, horizon=t, sp_theoretical_data=sp_theoretical_data,
                              omega_to_alpha=omega_to_alpha, stat_analyze=stat_analyze)
 
     if output_dir is not None:

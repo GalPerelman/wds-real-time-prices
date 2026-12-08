@@ -49,7 +49,7 @@ def compute_theoretical_joint(shared_sample, mu, delta, sigma_rhs, t, alpha_rang
     return np.array(result)
 
 
-def plot_por_results(df, sp_theoretical_data=None, omega_to_alpha='gaussian', stat_analyze=True):
+def plot_por_results(df, horizon, sp_theoretical_data=None, omega_to_alpha='gaussian', stat_analyze=True):
     plot_configs = [
         ('avg_cost', 'reliability', 'Average Cost (€)', 'Constraints Satisfaction (%)'),
         ('avg_cost', 'violated_vol', 'Average Cost (€)', 'Violated Volume ($m^3$)'),
@@ -98,7 +98,7 @@ def plot_por_results(df, sp_theoretical_data=None, omega_to_alpha='gaussian', st
         if fig_theory is not None:
             figures.append(fig_theory)
 
-        fig_combined = _plot_combined_guarantees(df, styles, sp_theoretical_data=sp_theoretical_data,
+        fig_combined = _plot_combined_guarantees(df, styles, horizon, sp_theoretical_data=sp_theoretical_data,
                                                  omega_to_alpha=omega_to_alpha)
         if fig_combined is not None:
             figures.append(fig_combined)
@@ -202,7 +202,8 @@ def _plot_theoretical_guarantees(df, styles, sp_theoretical_data=None):
     return fig
 
 
-def _plot_combined_guarantees(df, styles, sp_theoretical_data=None, omega_to_alpha='gaussian'):
+def _plot_combined_guarantees(df, styles, horizon, sp_theoretical_data=None, omega_to_alpha='gaussian',
+                              show_bound=False):
     """
     Combined plot: RO and SP-CC reliability on the same axes.
 
@@ -213,9 +214,14 @@ def _plot_combined_guarantees(df, styles, sp_theoretical_data=None, omega_to_alp
     omega_to_alpha choices:
         'gaussian'    — α = Φ(Ω)  (exact under Gaussian uncertainty)
         'subgaussian' — α = 1 − exp(−Ω²/2)  (conservative sub-Gaussian bound)
+
+    RO-BOU rows (gamma not null) are placed at Omega_eq = Gamma / sqrt(horizon), where Gamma is the
+    constraint budget (gamma[1]). This follows the Bertsimas-Sim bound exp(-Gamma^2 / (2n)) with
+    n = horizon, i.e. the full-horizon cumulative-demand row; shorter rows have fewer terms.
     """
     ro_mask = df['omega'].notna() if 'omega' in df.columns else pd.Series(False, index=df.index)
     sp_mask = df['alpha'].notna() if 'alpha' in df.columns else pd.Series(False, index=df.index)
+    bou_mask = df['gamma'].notna() if 'gamma' in df.columns else pd.Series(False, index=df.index)
 
     if not ro_mask.any() or not sp_mask.any():
         return None
@@ -225,13 +231,13 @@ def _plot_combined_guarantees(df, styles, sp_theoretical_data=None, omega_to_alp
             return norm.cdf(omega)
         def inv_map_fn(alpha):
             return norm.ppf(np.clip(alpha, 1e-9, 1 - 1e-9))
-        map_label = r'Gaussian: $\alpha = \Phi(\Omega)$'
+        map_label = f'$CCO_{{\\alpha}} = \\Phi(\\Omega)$'  # Gaussian
     else:  # 'subgaussian'
         def map_fn(omega):
             return 1.0 - np.exp(-np.asarray(omega) ** 2 / 2)
         def inv_map_fn(alpha):
             return np.sqrt(-2.0 * np.log(np.clip(1.0 - np.asarray(alpha), 1e-10, 1.0)))
-        map_label = r'Sub-Gaussian: $\alpha = 1 - e^{-\Omega^2/2}$'
+        map_label = f'$CCO_{{\\alpha}} = 1 - e^{{-\\Omega^2/2}}$'  # Sub-Gaussian
 
     fig, ax = plt.subplots()
     all_omegas = []
@@ -258,12 +264,25 @@ def _plot_combined_guarantees(df, styles, sp_theoretical_data=None, omega_to_alp
                 color=style['color'], marker=style['marker'], alpha=style['alpha'],
                 label=group, linewidth=2, markersize=8, mfc='white')
 
+    for group in df[bou_mask]['group'].unique():
+        group_df = df[(df['group'] == group) & bou_mask].copy()
+        group_df['gamma_'] = group_df['gamma'].apply(lambda x: x[1])
+        group_df = group_df.sort_values('gamma_')
+        style = styles[group]
+        omega_equiv = group_df['gamma_'].values / np.sqrt(horizon)
+        all_omegas.extend(omega_equiv)
+        ax.plot(omega_equiv, group_df['reliability'].values * 100,
+                color=style['color'], marker=style['marker'], alpha=style['alpha'],
+                label=group, linewidth=2, markersize=8, mfc='white')
+
     omega_min = max(0.0, min(all_omegas) * 0.9)
     omega_max = max(all_omegas) * 1.1
-    omega_range = np.linspace(omega_min, omega_max, 200)
 
-    ax.plot(omega_range, map_fn(omega_range) * 100, color='grey', linewidth=1.5,
-            linestyle='--', label='Theoretical bound')
+    # Optional per-constraint (individual) bound; the plotted reliability is joint (any tank, any hour)
+    if show_bound:
+        omega_range = np.linspace(omega_min, omega_max, 200)
+        ax.plot(omega_range, map_fn(omega_range) * 100, color='grey', linewidth=1.5,
+                linestyle='--', label='Per-constraint bound')
 
     # Secondary x-axis: place ticks at actual alpha values present in the data
     actual_alphas = []
@@ -284,16 +303,29 @@ def _plot_combined_guarantees(df, styles, sp_theoretical_data=None, omega_to_alp
     secax = ax.secondary_xaxis('top', functions=(map_fn, inv_map_fn))
     secax.set_ticks(deduped)
     secax.set_xticklabels([f'{a:.2f}' for a in deduped], rotation=90, ha='center', fontsize=9)
-    secax.set_xlabel('$\\alpha$ (Equivalent CC Confidence Level)')
+    secax.set_xlabel('$\\alpha$ (CCO Confidence Level)')
 
-    ax.set_xlabel('$\\Omega$ (Ellipsoid Radius / Equivalent RO Radius)')
+    # Third x-axis (bottom, offset): BOU constraint budget, Gamma = Omega * sqrt(horizon)
+    if bou_mask.any():
+        actual_gammas = sorted(set(df[bou_mask]['gamma'].apply(lambda x: x[1]).tolist()))
+        gamma_ax = ax.secondary_xaxis(-0.2, functions=(lambda o: o * np.sqrt(horizon),
+                                                      lambda g: g / np.sqrt(horizon)))
+        gamma_ax.set_ticks(actual_gammas)
+        gamma_ax.set_xlabel('$\\Gamma$ (BOU Budget)')  # , $\\Omega = \\Gamma / \\sqrt{T}$)
+
+    ax.set_xlabel('$\\Omega$ (Ellipsoid Radius)')
     ax.set_ylabel('Constraint Satisfaction (%)')
     ax.set_xlim(omega_min, omega_max)
     ax.set_ylim(0, 105)
-    ax.grid(True, alpha=0.3)
+    ax.grid(True)
     ax.legend(loc='lower right')
-    ax.text(0.01, 0.02, f'Mapping: {map_label}', transform=ax.transAxes,
-            fontsize=8, va='bottom', ha='left', color='grey')
+    map_text = f'Parameters Mapping:\n{map_label}'
+    if bou_mask.any():
+        map_text += f'\n$BOU_{{\\Gamma}} = \\Omega \\sqrt{{T}}$'
+    ax.text(0.01, 0.02, map_text, transform=ax.transAxes,
+            fontsize=9, va='bottom', ha='left', color='dimgrey',
+            bbox={'facecolor': 'white', 'edgecolor': 'none', 'alpha': 0.5}
+            )
 
-    fig.tight_layout()
+    plt.subplots_adjust(bottom=0.24, left=0.1, right=0.97)
     return fig
