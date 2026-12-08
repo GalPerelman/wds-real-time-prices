@@ -114,7 +114,7 @@ class MPC:
         return f
 
     def preprocess_next_horizon(self):
-        next_horizon_end = self.current_time + pd.to_timedelta(f'{self.step_horizon}h')
+        next_horizon_end = self.current_time + pd.to_timedelta(f'{self.step_horizon - 1}h')
         next_horizon = pd.DataFrame(index=pd.date_range(start=self.current_time, end=next_horizon_end, freq="h"))
         next_horizon_data = forecast.Forecast.construct_datetime_features(next_horizon,
                                                                           holiday_country=self.holiday_country)
