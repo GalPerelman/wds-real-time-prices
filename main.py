@@ -1,6 +1,7 @@
 import argparse
 import shutil
 import time
+import warnings
 from pathlib import Path
 import cvxpy as cp
 import matplotlib.pyplot as plt
@@ -22,7 +23,7 @@ import re
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import Dict, List, Any, Optional
 from itertools import product
-
+warnings.filterwarnings("ignore", message=".*Incorrect array format.*")
 
 def train_forecaster(training_data, prices_col, demand_cols, model_name='xgb', holiday_country='HU',
                      buffer=None, random_state=42, **model_params):
