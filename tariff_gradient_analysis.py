@@ -301,7 +301,7 @@ def plot_forecast_gradient_bars(table, methods=None, forecast_order=None, output
 
 
 def graphical_abstract(table, category_col, category_order, xticklabels, methods, vol_ylim=None, xlabel=""):
-    graphical_abstract_labels = {'LP': 'PTO', 'RO_omega=2.5': r'$RO_{Ell}$', 'RO_gamma=[8, 14]': r'$RO_{BOU}$',
+    graphical_abstract_labels = {'LP': 'PTO', 'RO_omega=2.0': r'$RO_{Ell}$', 'RO_gamma=[8, 14]': r'$RO_{BOU}$',
                                  'SP_alpha=[0.95, 0.95]|lambda_cvar=0': 'CCO',
                                  'SP_alpha=[0.95, 0.95]|lambda_cvar=1': 'CCO-CVaR'}
 

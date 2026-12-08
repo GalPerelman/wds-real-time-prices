@@ -32,10 +32,10 @@ plot_tariffs(["data/price_ostfeld/tariffs-tou.csv",
 # ---------------------------------------------------------------------------
 # Case study I
 # ---------------------------------------------------------------------------
-CASE1_MODELS = (["LP"] + [f"RO_omega=2.5"] + [f"RO_gamma=[8, 10]"] + [f"SP_alpha=[0.95, 0.95]|lambda_cvar=0"]
+CASE1_MODELS = (["LP"] + [f"RO_omega=2.0"] + [f"RO_gamma=[8, 10]"] + [f"SP_alpha=[0.95, 0.95]|lambda_cvar=0"]
                 + [f"SP_alpha=[0.95, 0.95]|lambda_cvar=1"])
 CASE1_LEGEND = [
-    ["LP", f"RO_omega=2.5", f"RO_gamma=[8, 10]"],
+    ["LP", f"RO_omega=2.0", f"RO_gamma=[8, 10]"],
     [f"SP_alpha=[0.95, 0.95]|lambda_cvar=0", f"SP_alpha=[0.95, 0.95]|lambda_cvar=1"]
 ]
 
@@ -85,26 +85,26 @@ g.plot_energy_price_quantile(methods=CASE1_MODELS, n_bins=50, mode='share', lege
 g.plot_energy_price_quantile(methods=CASE1_MODELS, n_bins=50, mode='cumulative', legend_rows=CASE1_LEGEND,
                              xtick_step=0.1, output_path="outputs/paper_figures/01_cum_energy_price_percentile.png")
 
-g.plot_cost_trajectory(methods=["LP", "RO_omega=2.5", "RO_gamma=[8, 14]", "SP_alpha=[0.95, 0.95]|lambda_cvar=0",
+g.plot_cost_trajectory(methods=["LP", "RO_omega=2.0", "RO_gamma=[8, 14]", "SP_alpha=[0.95, 0.95]|lambda_cvar=0",
                                 "SP_alpha=[0.95, 0.95]|lambda_cvar=1"])
 g.plot_price_error_regret(baseline_trajectories=baseline_traj, methods=CASE1_MODELS)
 
 # ---------------------------------------------------------------------------
 # Case study II
 # ---------------------------------------------------------------------------
-CASE2_MODELS = (["LP"] + [f"RO_omega=2.5"]
+CASE2_MODELS = (["LP"] + [f"RO_omega=2.0"]
                 + [f"RO_gamma=[8, 14]"]
                 + [f"SP_alpha=[0.95, 0.95]|lambda_cvar=0"]
                 + [f"SP_alpha=[0.95, 0.95]|lambda_cvar=1"])
 CASE2_LEGEND = [
-    ["LP", f"RO_omega=2.5", f"RO_gamma=[8, 14]"],
+    ["LP", f"RO_omega=2.0", f"RO_gamma=[8, 14]"],
     [f"SP_alpha=[0.95, 0.95]|lambda_cvar=0", f"SP_alpha=[0.95, 0.95]|lambda_cvar=1"]
 ]
 
 net = LPNetwork('data/two_mains')
-traj = pd.read_csv('outputs/paper/02_jan2023_hu_240726/trajectories.csv')
-baseline_traj = pd.read_csv(f'outputs/paper/02_jan2023_hu_oracle_280726/trajectories.csv')
-summary = pd.read_csv('outputs/paper/02_jan2023_hu_240726/summary.csv')
+traj = pd.read_csv('outputs/paper/02_jan2023_hu/trajectories.csv')
+baseline_traj = pd.read_csv(f'outputs/paper/02_jan2023_hu_oracle/trajectories.csv')
+summary = pd.read_csv('outputs/paper/02_jan2023_hu/summary.csv')
 
 g = MPCGraphs(traj, net, inp_file='data/two_mains/two_mains.inp')
 
@@ -125,10 +125,10 @@ g.plot_price_error_regret(baseline_trajectories=baseline_traj, methods=CASE2_MOD
 # Tariff / forecast / case-study gradient analysis (tariff_gradient_analysis.py)
 # ---------------------------------------------------------------------------
 TARIFF_CONFIGS = {
-    'TOU': dict(summary='outputs/paper/01_jan2023_tou_180726/summary.csv',
+    'TOU': dict(summary='outputs/paper/01_jan2023_tou/summary.csv',
                 oracle='outputs/paper/01_jan2023_tou_oracle/summary.csv',
                 tariff_path='data/price_ostfeld/tariffs-tou.csv'),
-    'IT': dict(summary='outputs/paper/01_jan2023_it_250726/summary.csv',
+    'IT': dict(summary='outputs/paper/01_jan2023_it/summary.csv',
                oracle='outputs/paper/01_jan2023_it_oracle/summary.csv',
                tariff_path='data/price_ostfeld/tariffs-it.csv'),
     'HU': dict(summary='outputs/paper/01_jan2023_hu/summary.csv',
@@ -137,8 +137,8 @@ TARIFF_CONFIGS = {
 }
 
 FORECAST_CONFIGS = {
-    'Naive': dict(summary='outputs/paper/01_jan2023_hu_naive_220726/summary.csv'),
-    'RF': dict(summary='outputs/paper/01_jan2023_hu_rf_230726/summary.csv'),
+    'Naive': dict(summary='outputs/paper/01_jan2023_hu_naive/summary.csv'),
+    'RF': dict(summary='outputs/paper/01_jan2023_hu_rf/summary.csv'),
     'XGB': dict(summary='outputs/paper/01_jan2023_hu/summary.csv'),
 }
 FORECAST_ORACLE = 'outputs/paper/01_jan2023_hu_oracle/summary.csv'
@@ -146,7 +146,7 @@ FORECAST_ORDER = ['Naive', 'RF', 'XGB']
 
 METHODS = [
     'LP',
-    'RO_omega=2.5',
+    'RO_omega=2.0',
     'RO_gamma=[8, 14]',
     'SP_alpha=[0.95, 0.95]|lambda_cvar=0',
     'SP_alpha=[0.95, 0.95]|lambda_cvar=1',
@@ -154,10 +154,10 @@ METHODS = [
 
 CASE_CONFIGS = {
     'Case 1': {
-        'TOU': dict(summary='outputs/paper/01_jan2023_tou_180726/summary.csv',
+        'TOU': dict(summary='outputs/paper/01_jan2023_tou/summary.csv',
                     oracle='outputs/paper/01_jan2023_tou_oracle/summary.csv',
                     tariff_path='data/price_ostfeld/tariffs-tou.csv'),
-        'IT': dict(summary='outputs/paper/01_jan2023_it_250726/summary.csv',
+        'IT': dict(summary='outputs/paper/01_jan2023_it/summary.csv',
                    oracle='outputs/paper/01_jan2023_it_oracle/summary.csv',
                    tariff_path='data/price_ostfeld/tariffs-it.csv'),
         'HU': dict(summary='outputs/paper/01_jan2023_hu/summary.csv',
@@ -165,16 +165,16 @@ CASE_CONFIGS = {
                    tariff_path='data/price_ostfeld/tariffs-hu.csv'),
     },
     'Case 2': {
-        'TOU': dict(summary='outputs/paper/02_jan2023_tou_260726/summary.csv',
+        'TOU': dict(summary='outputs/paper/02_jan2023_tou/summary.csv',
                     oracle='outputs/paper/02_jan2023_tou_oracle/summary.csv',
                     tariff_path='data/two_mains/tariffs-tou.csv'
                     ),
-        'IT': dict(summary='outputs/paper/02_jan2023_it_250726/summary.csv',
+        'IT': dict(summary='outputs/paper/02_jan2023_it/summary.csv',
                    oracle='outputs/paper/02_jan2023_it_oracle/summary.csv',
                    tariff_path='data/two_mains/tariffs-it.csv'
                    ),
-        'HU': dict(summary='outputs/paper/02_jan2023_hu_240726/summary.csv',
-                   oracle='outputs/paper/02_jan2023_hu_oracle_280726/summary.csv',
+        'HU': dict(summary='outputs/paper/02_jan2023_hu/summary.csv',
+                   oracle='outputs/paper/02_jan2023_hu_oracle/summary.csv',
                    tariff_path='data/two_mains/tariffs-hu.csv'
                    ),
     },
@@ -212,7 +212,7 @@ export_case_study_latex(
 # ---------------------------------------------------------------------------
 COMPUTATIONAL_OUTPUT_DIRS = {
     "1": "outputs/paper/01_jan2023_hu",
-    "2": "outputs/paper/02_jan2023_hu_240726"
+    "2": "outputs/paper/02_jan2023_hu"
 }
 
 computational_table = build_computational_table(COMPUTATIONAL_OUTPUT_DIRS, group_by=["case_study", "group"],
@@ -223,19 +223,19 @@ to_latex_table(computational_table, output_path='outputs/paper_figures/computati
                resizebox=True)
 
 plot_binarization_sensitivity(
-    'outputs/paper/02_jan2023_hu_sa_nbinary_280726',
+    'outputs/paper/02_jan2023_hu_sa_nbinary',
     output_path='outputs/paper_figures/computational_binarization_sensitivity.png',
     max_infeasible=50
 )
 
 BINARIZATION_LEGEND_ROWS = [
     ["LP"],
-    [f"RO_omega=2.5", f"RO_gamma=[8, 14]"],
+    [f"RO_omega=2.0", f"RO_gamma=[8, 14]"],
     [f"SP_alpha=[0.9, 0.9]|lambda_cvar=0", f"SP_alpha=[0.95, 0.95]|lambda_cvar=0"],
     [f"SP_alpha=[0.9, 0.9]|lambda_cvar=1", f"SP_alpha=[0.95, 0.95]|lambda_cvar=1"]
 ]
 plot_binarization_cost_bars(
-    'outputs/paper/02_jan2023_hu_sa_nbinary_280726',
+    'outputs/paper/02_jan2023_hu_sa_nbinary',
     output_path='outputs/paper_figures/computational_binarization_cost_bars.png',
     max_infeasible=50,
     legend_rows=BINARIZATION_LEGEND_ROWS
