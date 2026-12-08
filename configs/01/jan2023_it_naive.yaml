@@ -75,7 +75,7 @@ experiment:
   options:
     milp: true
     plot: false
-    output_dir: "outputs/01_jan2023_it"
+    output_dir: "outputs/01_jan2023_it_naive"
     export_inp: true
     final_vol_constraint: false
 
