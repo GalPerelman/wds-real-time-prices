@@ -2,8 +2,6 @@ import pandas as pd
 import enlopy as el
 import matplotlib.pyplot as plt
 
-import utils
-
 
 class DataManager:
     """ Single source of truth for electricity tariffs and water demands data.
@@ -49,17 +47,21 @@ class DataManager:
             tariffs = tariffs.loc[tariffs.index <= end_date]
             demands = demands.loc[demands.index <= end_date]
 
-        common_index = tariffs.index.intersection(demands.index)
+        tariffs = tariffs.sort_index()
+        demands = demands.sort_index()
 
-        self.tariffs = tariffs.loc[common_index].sort_index()
-        self.demands = demands.loc[common_index].sort_index()
+        # Reindex to a complete hourly range over the period covered by both files. Each series is reindexed
+        # separately, so an hour missing from one file keeps the real values of the other
+        full_index = pd.date_range(max(tariffs.index[0], demands.index[0]),
+                                   min(tariffs.index[-1], demands.index[-1]), freq='h')
+        elec_demand_data = pd.concat([tariffs.reindex(full_index), demands.reindex(full_index)], axis=1)
 
-        elec_demand_data = pd.concat([self.tariffs, self.demands], axis=1)
+        # Make sure no missing data in the tariff data set: linear interpolation in time between the
+        # neighbouring hours
+        elec_demand_data = elec_demand_data.interpolate(method='time')
         self.data = elec_demand_data
-
-        # Make sure no missing data in the tariff data set
-        self.data = utils.data_completion(self.data)
-        elec_demand_data = utils.data_completion(elec_demand_data)
+        self.tariffs = elec_demand_data[tariffs.columns]
+        self.demands = elec_demand_data[demands.columns]
         return elec_demand_data
 
     def set_uncertainty_training_window(self, start_date, end_date):
