@@ -135,11 +135,12 @@ class MPC:
                                           columns=[self.forecaster.prices_col] + self.forecaster.demand_cols)
 
     def run(self):
-        if self.simulator is not None:
-            self.simulator.initialize(self.realizations)
-
         n_steps = self.experiment_horizon // self.wait
         _start_iloc = self.realizations.index.searchsorted(self.current_time)
+        if self.simulator is not None:
+            # EPANET clock starts at 0, so its demand and tariff patterns must start at the experiment start
+            self.simulator.initialize(self.realizations.iloc[_start_iloc:])
+
         bar = tqdm(range(n_steps), desc="MPC", unit="step", ncols=180)
         for t in bar:
             step_iloc = _start_iloc + t * self.wait
