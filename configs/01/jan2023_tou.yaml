@@ -90,3 +90,4 @@ experiment:
     solver_params:
       solver_display: false
       Threads: 2
+      TimeLimit: 180
