@@ -173,7 +173,7 @@ def run_single_model(model_class, model_params, sim_n, nominal_cost=None, sample
 
 def por(uset_estimator, forecast, methods, net_path, t=24, n=500, milp=False, plot=True,
         sampling_method='normal', seed=42, omega_to_alpha='gaussian', stat_analyze=True,
-        final_vol_constraint=True, solver_params=None, n_binary_steps=None):
+        final_vol_constraint=True, solver_params=None, n_binary_steps=None, output_dir=None):
     """
     Price of Robustness (POR) comparison across multiple optimization methods.
     """
@@ -242,6 +242,10 @@ def por(uset_estimator, forecast, methods, net_path, t=24, n=500, milp=False, pl
     if plot and len(df) > 0:
         psa.plot_por_results(df, sp_theoretical_data=sp_theoretical_data,
                              omega_to_alpha=omega_to_alpha, stat_analyze=stat_analyze)
+
+    if output_dir is not None:
+        Path(output_dir).mkdir(parents=True, exist_ok=True)
+        df.to_csv(Path(output_dir) / 'por.csv', index=False)
 
     return df
 
@@ -800,6 +804,7 @@ def _run_por_from_config(config, dm, forecaster, uset_estimator):
         final_vol_constraint=opts.get('final_vol_constraint', True),
         solver_params=opts.get('solver_params'),
         n_binary_steps=opts.get('n_binary_steps'),
+        output_dir=opts.get('output_dir'),
     )
 
 
