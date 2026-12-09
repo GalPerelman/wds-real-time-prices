@@ -129,7 +129,7 @@ class EPANETSimulator:
         for h in range(1, wait + 1):
             # Translate combination schedule to physical pump statuses via membership matrix
             combo_row = x_fsp.iloc[h - 1]
-            pump_status = (self.pump_membership.T @ combo_row) > 0
+            pump_status = (self.pump_membership.T @ combo_row) > 0.5
 
             for pump_id, is_on in pump_status.items():
                 self.d.setLinkStatus(self.epanet_pump_idx[pump_id], int(is_on))
