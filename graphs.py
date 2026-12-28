@@ -1043,7 +1043,8 @@ class MPCGraphs:
             fig.savefig(os.path.join(output_path, 'cost_trajectory.png'), dpi=300)
         return fig, (ax_cost, ax_tariff)
 
-    def plot_por(self, summary, violations_metric="violated_vol", filters=None, output_path=""):
+    @staticmethod
+    def plot_por(summary, violations_metric="violated_vol", filters=None, oracle_cost=None, output_path=""):
         """
         Plot cost vs. violations (POR curve) for all method labels.
 
@@ -1057,6 +1058,8 @@ class MPCGraphs:
                            string (see _label_param_value).
                            Use 'gamma_cost'/'gamma_constraints' to filter on one component of the
                            (gamma_obj, gamma_constraints) pair.
+        oracle_cost:       optional perfect-information (oracle) cost. If given, the x axis is the regret
+                           100 * (actual_cost - oracle_cost) / oracle_cost (%) instead of the actual cost.
 
         Colors/markers come from GROUP_STYLES keyed by the canonical group name (see derive_group)
         one point-style per group, not per label.
@@ -1077,6 +1080,10 @@ class MPCGraphs:
 
         label_to_group = dict(zip(summary['label'], summary['group']))
         colors = build_label_colors(label_to_group)
+        if oracle_cost is None:
+            summary['x'] = summary['actual_cost']
+        else:
+            summary['x'] = 100 * (summary['actual_cost'] - oracle_cost) / oracle_cost
 
         sorted_labels = MPCGraphs._sort_methods_by_group(list(summary['label']))
         summary = summary.set_index('label').loc[sorted_labels].reset_index()
@@ -1085,7 +1092,7 @@ class MPCGraphs:
 
         for _, row in summary.iterrows():
             style = GROUP_STYLES[row['group']]
-            ax.scatter(row['actual_cost'], row[violations_metric], color=colors[row['label']],
+            ax.scatter(row['x'], row[violations_metric], color=colors[row['label']],
                        marker=style['marker'], s=60, edgecolor='k', label=to_latex_label(row['label']))
 
         ylabels = {
@@ -1094,7 +1101,7 @@ class MPCGraphs:
             "max_violated_vol": "Overflow Volume ($m^3$)",
             "constraint_satisfaction_rate": "Constraint Satisfaction Rate",
         }
-        ax.set_xlabel('Actual Cost (€)')
+        ax.set_xlabel('Actual Cost (€)' if oracle_cost is None else 'Regret vs. Oracle (%)')
         ax.set_ylabel(ylabels.get(violations_metric, violations_metric))
         if violations_metric == "constraint_satisfaction_rate":
             ax.yaxis.set_major_formatter(mtick.PercentFormatter(xmax=1.0))
